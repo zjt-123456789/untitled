@@ -1,0 +1,49 @@
+# 油价分析报告模板
+# 使用 Jinja2 语法引用分析结果变量
+
+title: "WTI 原油价格分析报告（近 {{ trend.period_days }} 日）"
+
+sections:
+  - type: h1
+    text: "WTI 原油价格分析报告"
+
+  - type: h2
+    text: "一、数据概览"
+
+  - type: p
+    text: "分析区间：近 {{ trend.period_days }} 个交易日。期初价格 ${{ trend.start_price }}，期末价格 ${{ trend.end_price }}，区间涨跌幅 {{ trend.change_pct }}%。"
+
+  - type: bullet
+    text: "最高价：${{ trend.max_price }}"
+
+  - type: bullet
+    text: "最低价：${{ trend.min_price }}"
+
+  - type: bullet
+    text: "日波动率（标准差）：{{ trend.volatility }}%"
+
+  - type: h2
+    text: "二、趋势判断"
+
+  - type: p
+    text: "当前趋势方向：{{ trend.trend_direction }}。"
+
+  - type: p
+    text: "移动均线参考值："
+
+  {% for window, value in trend.ma_values.items() %}
+  - type: bullet
+    text: "MA{{ window }}：${{ value }}"
+  {% endfor %}
+
+  - type: h2
+    text: "三、简要结论"
+
+  - type: quote
+    text: "近 {{ trend.period_days }} 日 WTI 原油整体呈{{ trend.trend_direction }}态势，区间波动 {{ trend.change_pct }}%，日均波动率 {{ trend.volatility }}%。建议持续关注 OPEC+ 产量决议及美元指数走向。"
+
+  - type: h2
+    text: "四、免责声明"
+
+  - type: p
+    text: "本报告由程序自动生成，仅供学习参考，不构成任何投资建议。"

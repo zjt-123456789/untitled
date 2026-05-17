@@ -1,0 +1,14 @@
+TITLE: WTI 原油价格分析报告（近 $trend_period_days 日）
+h1: WTI 原油价格分析报告
+h2: 一、数据概览
+p: 分析区间：近 $trend_period_days 个交易日。期初价格 $$${trend_start_price}，期末价格 $$${trend_end_price}，区间涨跌幅 ${trend_change_pct}%。
+bullet: 最高价：$$${trend_max_price}
+bullet: 最低价：$$${trend_min_price}
+bullet: 日波动率（标准差）：${trend_volatility}%
+h2: 二、趋势判断
+p: 当前趋势方向：${trend_trend_direction}。
+p: 移动均线参考值：${trend_ma_lines}
+h2: 三、简要结论
+quote: 近 $trend_period_days 日 WTI 原油整体呈${trend_trend_direction}态势，区间波动 ${trend_change_pct}%，日均波动率 ${trend_volatility}%。建议持续关注 OPEC+ 产量决议及美元指数走向。
+h2: 四、免责声明
+p: 本报告由程序自动生成，仅供学习参考，不构成任何投资建议。
