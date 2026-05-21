@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球局势分析仪表盘 · Global Situation Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg-elev: #131a2c;
+      --bg-elev-2: #1a2238;
+      --border: #1f2942;
+      --text: #e8eaf0;
+      --text-mute: #8a93a8;
+      --accent: #4f7cff;
+      --danger: #ff6b6b;
+      --success: #51cf66;
+      --warning: #ffd43b;
+      --purple: #a78bfa;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+                   "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* ===== Header ===== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0d1424 0%, var(--bg) 100%);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 18px;
+      box-shadow: 0 4px 14px rgba(79, 124, 255, 0.4);
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-mute);
+      letter-spacing: 1px;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 13px;
+      color: var(--text-mute);
+    }
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ===== Layout ===== */
+    .container {
+      padding: 24px 28px 60px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+    .grid-kpi {
+      grid-template-columns: repeat(6, 1fr);
+      margin-bottom: 18px;
+    }
+    .grid-main {
+      grid-template-columns: 1.6fr 1fr;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 18px;
+    }
+    .grid-3 {
+      grid-template-columns: 1.2fr 1fr 1fr;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1200px) {
+      .grid-kpi { grid-template-columns: repeat(3, 1fr); }
+      .grid-main, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ===== Card ===== */
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(79, 124, 255, 0.4); }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .card-sub {
+      font-size: 11px;
+      color: var(--text-mute);
+    }
+
+    /* ===== KPI ===== */
+    .kpi {
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-mute);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 6px;
+      letter-spacing: -0.5px;
+    }
+    .kpi-change {
+      font-size: 12px;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .up { color: var(--success); }
+    .down { color: var(--danger); }
+    .flat { color: var(--text-mute); }
+    .kpi-spark {
+      height: 36px;
+      margin-top: 8px;
+    }
+
+    /* ===== Chart container ===== */
+    .chart {
+      width: 100%;
+      height: 320px;
+    }
+    .chart-lg { height: 460px; }
+    .chart-sm { height: 260px; }
+
+    /* ===== Hotspots list ===== */
+    .hotspots {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .hotspots::-webkit-scrollbar { width: 6px; }
+    .hotspots::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .hotspot-item {
+      padding: 12px 14px;
+      background: var(--bg-elev-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .hotspot-item:hover {
+      background: #202a44;
+      transform: translateX(2px);
+    }
+    .hotspot-item.sev-high { border-left-color: var(--danger); }
+    .hotspot-item.sev-med { border-left-color: var(--warning); }
+    .hotspot-item.sev-low { border-left-color: var(--success); }
+    .hotspot-region {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hotspot-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--border);
+      color: var(--text-mute);
+      letter-spacing: 0.5px;
+    }
+    .tag-high { background: rgba(255, 107, 107, 0.15); color: var(--danger); }
+    .tag-med { background: rgba(255, 212, 59, 0.15); color: var(--warning); }
+    .tag-low { background: rgba(81, 207, 102, 0.15); color: var(--success); }
+    .hotspot-desc {
+      font-size: 12px;
+      color: var(--text-mute);
+      margin-top: 6px;
+      line-height: 1.55;
+    }
+
+    /* ===== Timeline ===== */
+    .timeline {
+      position: relative;
+      padding-left: 24px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+    .timeline-item {
+      position: relative;
+      padding: 10px 0 14px;
+    }
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -22px;
+      top: 14px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.2);
+    }
+    .timeline-item.high::before { background: var(--danger); box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2); }
+    .timeline-item.med::before { background: var(--warning); box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.2); }
+    .timeline-date {
+      font-size: 11px;
+      color: var(--text-mute);
+      letter-spacing: 0.5px;
+    }
+    .timeline-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 4px 0;
+    }
+    .timeline-desc {
+      font-size: 12px;
+      color: var(--text-mute);
+      line-height: 1.55;
+    }
+
+    /* ===== News feed ===== */
+    .feed {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .feed-item {
+      background: var(--bg-elev-2);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .feed-item:hover { background: #243154; }
+    .feed-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-mute);
+      margin-bottom: 4px;
+    }
+    .feed-cat {
+      padding: 1px 7px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .cat-econ { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+    .cat-geo { background: rgba(255, 107, 107, 0.15); color: var(--danger); }
+    .cat-energy { background: rgba(255, 212, 59, 0.15); color: var(--warning); }
+    .cat-tech { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+    .feed-title {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-mute);
+      font-size: 12px;
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      margin-top: 30px;
+    }
+    .footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-logo">G</div>
+    <div>
+      <div class="brand-title">全球局势分析仪表盘</div>
+      <div class="brand-sub">GLOBAL SITUATION DASHBOARD</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span><span class="live-dot"></span>数据更新中</span>
+    <span id="currentTime"></span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPI ROW -->
+  <div class="grid grid-kpi" id="kpiRow"></div>
+
+  <!-- MAP + HOTSPOTS -->
+  <div class="grid grid-main">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">全球地缘热点分布</div>
+        <div class="card-sub">按风险等级着色 · 点击查看详情</div>
+      </div>
+      <div id="worldMap" class="chart chart-lg"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">活跃热点</div>
+        <div class="card-sub" id="hotspotCount"></div>
+      </div>
+      <div id="hotspotList" class="hotspots"></div>
+    </div>
+  </div>
+
+  <!-- COMMODITY + CURRENCY -->
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">大宗商品价格趋势</div>
+        <div class="card-sub">归一化指数 (基准=100)</div>
+      </div>
+      <div id="commodityChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">主要货币强度</div>
+        <div class="card-sub">YTD 相对美元变化 (%)</div>
+      </div>
+      <div id="currencyChart" class="chart"></div>
+    </div>
+  </div>
+
+  <!-- ECONOMY + DEFENSE -->
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">主要经济体 GDP 增速</div>
+        <div class="card-sub">年度同比 (%)</div>
+      </div>
+      <div id="gdpChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">全球军费开支 TOP 10</div>
+        <div class="card-sub">单位：十亿美元</div>
+      </div>
+      <div id="defenseChart" class="chart"></div>
+    </div>
+  </div>
+
+  <!-- TIMELINE + FEED -->
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">重要事件时间线</div>
+        <div class="card-sub">最近 12 个月</div>
+      </div>
+      <div id="timeline" class="timeline"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">实时事件流</div>
+        <div class="card-sub">综合多类别信息</div>
+      </div>
+      <div id="feed" class="feed"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="footer">
+  全球局势分析仪表盘 · v1.0 · 当前为示例数据，可接入实时 API
+  · 本仪表盘仅供分析参考，不构成任何投资或决策建议
+</footer>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+
+</body>
+</html>
