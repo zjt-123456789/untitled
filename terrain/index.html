@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球地形分析工具 · Global Terrain Explorer</title>
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- ECharts for 2D charts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+  <!-- Three.js via import map (modern recommended approach) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M2 12h20"></path>
+        <path d="M12 2a15 15 0 0 1 0 20"></path>
+        <path d="M12 2a15 15 0 0 0 0 20"></path>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">全球地形分析工具</div>
+      <div class="brand-sub">GLOBAL TERRAIN EXPLORER</div>
+    </div>
+  </div>
+  <nav class="header-nav">
+    <a href="#globe">3D 地球</a>
+    <a href="#mountains">山脉</a>
+    <a href="#hydro">水系</a>
+    <a href="#deserts">沙漠</a>
+    <a href="#elevation">海拔</a>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- KPI ROW -->
+  <section class="grid grid-kpi">
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-land)">🌍</div>
+      <div><div class="kpi-label">陆地面积</div>
+      <div class="kpi-value">1.49 <span class="kpi-unit">亿 km²</span></div>
+      <div class="kpi-extra">约占地球表面 29.2%</div></div>
+    </div>
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-ocean)">🌊</div>
+      <div><div class="kpi-label">海洋面积</div>
+      <div class="kpi-value">3.61 <span class="kpi-unit">亿 km²</span></div>
+      <div class="kpi-extra">约占地球表面 70.8%</div></div>
+    </div>
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-mountain)">⛰</div>
+      <div><div class="kpi-label">陆地平均海拔</div>
+      <div class="kpi-value">840 <span class="kpi-unit">m</span></div>
+      <div class="kpi-extra">最高: 珠穆朗玛峰 8,848.86 m</div></div>
+    </div>
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-deep)">🌊</div>
+      <div><div class="kpi-label">海洋平均深度</div>
+      <div class="kpi-value">3,688 <span class="kpi-unit">m</span></div>
+      <div class="kpi-extra">最深: 马里亚纳海沟 -10,984 m</div></div>
+    </div>
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-desert)">🏜</div>
+      <div><div class="kpi-label">陆地最低点</div>
+      <div class="kpi-value">-430 <span class="kpi-unit">m</span></div>
+      <div class="kpi-extra">死海湖面 (以色列/约旦)</div></div>
+    </div>
+    <div class="card kpi"><div class="kpi-icon" style="color:var(--earth-ice)">❄</div>
+      <div><div class="kpi-label">冰川覆盖</div>
+      <div class="kpi-value">10 <span class="kpi-unit">%</span></div>
+      <div class="kpi-extra">陆地面积 · 含格陵兰、南极</div></div>
+    </div>
+  </section>
+
+  <!-- 3D GLOBE + STATS PANEL -->
+  <section id="globe" class="grid grid-main">
+    <div class="card card-globe">
+      <div class="card-header">
+        <div class="card-title">交互式 3D 地球</div>
+        <div class="card-controls">
+          <button id="btnRotate" class="ctrl-btn active" title="自动旋转">⟲ 旋转</button>
+          <button id="btnReset"  class="ctrl-btn" title="复位视角">⌂ 复位</button>
+          <button id="btnPeaks"  class="ctrl-btn active" title="显示山峰标记">⛰ 山峰</button>
+        </div>
+      </div>
+      <div id="globeCanvas" class="globe-canvas">
+        <div id="globeLoader" class="globe-loader">
+          <div class="spinner"></div>
+          <div>正在加载地形贴图…</div>
+        </div>
+      </div>
+      <div class="globe-tip">
+        鼠标拖拽旋转 · 滚轮缩放 · 红色标记为<b>七大洲最高峰</b>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">大洲地形概况</div></div>
+      <div id="continentChart" class="chart chart-md"></div>
+      <div class="continent-list" id="continentList"></div>
+    </div>
+  </section>
+
+  <!-- ELEVATION DISTRIBUTION -->
+  <section id="elevation" class="card card-full">
+    <div class="card-header">
+      <div class="card-title">全球海拔/海深分布(测高曲线)</div>
+      <div class="card-sub">显示地球表面在不同海拔区间的占比</div>
+    </div>
+    <div id="elevChart" class="chart chart-lg"></div>
+  </section>
+
+  <!-- MOUNTAINS -->
+  <section id="mountains" class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">世界十大高峰</div>
+        <div class="card-sub">海拔 (米)</div></div>
+      <div id="peaksChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">主要山脉长度</div>
+        <div class="card-sub">单位:千米</div></div>
+      <div id="rangesChart" class="chart"></div>
+    </div>
+  </section>
+
+  <!-- RIVERS + LAKES -->
+  <section id="hydro" class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">世界十大长河</div>
+        <div class="card-sub">单位:千米</div></div>
+      <div id="riversChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">世界十大湖泊</div>
+        <div class="card-sub">面积(平方千米,对数轴)</div></div>
+      <div id="lakesChart" class="chart"></div>
+    </div>
+  </section>
+
+  <!-- DESERTS -->
+  <section id="deserts" class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">世界主要沙漠</div>
+        <div class="card-sub">面积(万平方千米)</div></div>
+      <div id="desertsChart" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">板块构造与地震带</div>
+        <div class="card-sub">主要板块及其特征</div></div>
+      <div class="plates-list" id="platesList"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  全球地形分析工具 · v1.0 · 数据基于公开地理资料整理 ·
+  3D 贴图来自 NASA Blue Marble / three-globe ·
+  本工具仅供学习参考
+</footer>
+
+<script src="./data.js"></script>
+<script type="module" src="./app.js"></script>
+
+</body>
+</html>
